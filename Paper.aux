@@ -1,0 +1,157 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{folland1992}
+\citation{daubechies2005}
+\citation{daubechies2005}
+\citation{folland1992}
+\citation{daubechies2005}
+\citation{teschke2007}
+\citation{adcock2013}
+\citation{adcock2014}
+\citation{folland1992}
+\citation{folland1992}
+\citation{adcock2013}
+\citation{golub2013}
+\citation{folland1992}
+\citation{golub2013}
+\citation{golub2013}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Part 1: The Degradation Model}{3}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Problem Statement -- The Forward Blurring and Noise Model}{3}{subsection.1.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Mathematical Implementation of the Degradation Model}{3}{subsection.1.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {1.2.1}Discretization and Uniform Sampling Bounds}{3}{subsubsection.1.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {1.2.2}Constructing the Unitary Fourier Matrix Operator}{3}{subsubsection.1.2.2}\protected@file@percent }
+\citation{golub2013}
+\citation{adcock2013}
+\citation{golub2013}
+\citation{daubechies2005}
+\citation{adcock2013}
+\citation{golub2013}
+\citation{daubechies2005}
+\citation{teschke2007}
+\citation{adcock2013}
+\citation{daubechies2005}
+\citation{daubechies2007}
+\citation{donoho1995}
+\citation{beck2009}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {1.2.3}Matrix Diagonalisation of Circular Blur Kernels}{4}{subsubsection.1.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {1.2.4}The Complete Discrete Forward Implementation}{4}{subsubsection.1.2.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Part 2: The Isolated Variational Core Components}{4}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Problem Statement -- Variational Denoising ($L_1$ Regularization)}{4}{subsection.2.1}\protected@file@percent }
+\citation{daubechies2005}
+\citation{daubechies2007}
+\citation{donoho1995}
+\citation{donoho1995}
+\citation{beck2009}
+\citation{daubechies2005}
+\citation{huckle2013}
+\citation{huckle2013}
+\citation{huckle2013}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Mathematical Proof: Subgradient Optimality and Soft-Thresholding}{5}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Problem Statement -- Pure Deblurring (Tikhonov Regularization)}{5}{subsection.2.3}\protected@file@percent }
+\citation{huckle2013}
+\citation{dahlke2009shearlet}
+\citation{daubechies2005}
+\citation{beck2009}
+\citation{zhao2022}
+\citation{beck2009}
+\citation{daubechies2007}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Mathematical Proof: Complex Optimization in the Fourier Domain}{6}{subsection.2.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Part 3: The Combined System Optimization}{6}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Problem Statement -- Joint Deblurring and Denoising}{6}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Mathematical Proof: Proximal Gradient Splitting and Quadratic Completion}{6}{subsection.3.2}\protected@file@percent }
+\citation{beck2009}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Experimental Results and Visualizations}{8}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}1-D Signal Denoising and Deblurring Visualizations}{8}{subsection.4.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Original clean 1-D block target signal $f$ containing sharp structural step transitions.}}{8}{figure.caption.2}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:sig_clean}{{1}{8}{Original clean 1-D block target signal $f$ containing sharp structural step transitions}{figure.caption.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces The centered Gaussian blur kernel $g$ generated in the spatial domain ($\sigma = 0.05$).}}{8}{figure.caption.3}\protected@file@percent }
+\newlabel{fig:sig_kernel}{{2}{8}{The centered Gaussian blur kernel $g$ generated in the spatial domain ($\sigma = 0.05$)}{figure.caption.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces The smooth blurred signal tracking output prior to the introduction of noise.}}{9}{figure.caption.4}\protected@file@percent }
+\newlabel{fig:sig_blurred}{{3}{9}{The smooth blurred signal tracking output prior to the introduction of noise}{figure.caption.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Fully degraded 1-D input signal displaying both low-frequency blur and heavy high-frequency white Gaussian noise ($\epsilon = 0.3$).}}{9}{figure.caption.5}\protected@file@percent }
+\newlabel{fig:sig_noisy}{{4}{9}{Fully degraded 1-D input signal displaying both low-frequency blur and heavy high-frequency white Gaussian noise ($\epsilon = 0.3$)}{figure.caption.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Comparative breakdown of the 1-D signal restoration pipeline: Fourier coefficient profiles before and after soft-thresholding (top), the isolated denoised time signal (bottom-left), and the final restoration comparing the regularized output against the sharp target curve (bottom-right).}}{9}{figure.caption.6}\protected@file@percent }
+\newlabel{fig:sig_restored}{{5}{9}{Comparative breakdown of the 1-D signal restoration pipeline: Fourier coefficient profiles before and after soft-thresholding (top), the isolated denoised time signal (bottom-left), and the final restoration comparing the regularized output against the sharp target curve (bottom-right)}{figure.caption.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}2-D Image Joint Deblurring and Denoising Visualizations}{10}{subsection.4.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces 2-D Image Simulation Inputs: The original sharp Barbara benchmark image matrix $x$ (left), and the degraded observation image $y$ corrupted simultaneously by spatial lens blur and Gaussian noise (right).}}{10}{figure.caption.7}\protected@file@percent }
+\newlabel{fig:img_input}{{6}{10}{2-D Image Simulation Inputs: The original sharp Barbara benchmark image matrix $x$ (left), and the degraded observation image $y$ corrupted simultaneously by spatial lens blur and Gaussian noise (right)}{figure.caption.7}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces 2-D Proximal Splitting Results: Side-by-side comparison tracking the heavily degraded input observation (left) against the final restored image generated after 100 iterations of the unified variational loop (right).}}{10}{figure.caption.8}\protected@file@percent }
+\newlabel{fig:img_output}{{7}{10}{2-D Proximal Splitting Results: Side-by-side comparison tracking the heavily degraded input observation (left) against the final restored image generated after 100 iterations of the unified variational loop (right)}{figure.caption.8}{}}
+\citation{golub2013}
+\citation{daubechies2005}
+\citation{folland1992}
+\citation{golub2013}
+\citation{adcock2013}
+\citation{daubechies2005}
+\citation{adcock2014}
+\citation{golub2013}
+\citation{donoho1995}
+\citation{daubechies2005}
+\citation{daubechies2007}
+\citation{donoho1995}
+\citation{beck2009}
+\citation{huckle2013}
+\citation{daubechies2005}
+\citation{dahlke2009shearlet}
+\citation{dahlke2008uncertainty}
+\citation{huckle2013}
+\citation{beck2009}
+\citation{daubechies2005}
+\citation{beck2009}
+\citation{zhao2022}
+\citation{beck2009}
+\citation{daubechies2005}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Discussion}{11}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Part 1 -- Forward Model and Spectral Efficiency}{11}{subsection.5.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Part 2 -- Isolated Component Analysis}{11}{subsection.5.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{$L_1$ denoising and soft-thresholding.}{11}{section*.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Tikhonov deblurring.}{11}{section*.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Part 3 -- Unified Proximal Gradient Splitting}{11}{subsection.5.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Experimental Observations}{12}{subsection.5.4}\protected@file@percent }
+\citation{folland1992}
+\citation{golub2013}
+\citation{daubechies2005}
+\citation{donoho1995}
+\citation{huckle2013}
+\citation{beck2009}
+\citation{daubechies2005}
+\citation{beck2009}
+\citation{daubechies2005}
+\citation{adcock2013}
+\citation{teschke2007}
+\citation{adcock2014}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Conclusion}{13}{section.6}\protected@file@percent }
+\bibcite{folland1992}{1}
+\bibcite{golub2013}{2}
+\bibcite{daubechies2005}{3}
+\bibcite{teschke2007}{4}
+\bibcite{adcock2013}{5}
+\bibcite{adcock2014}{6}
+\bibcite{fornasier2009}{7}
+\bibcite{daubechies2007}{8}
+\bibcite{beck2009}{9}
+\bibcite{combettes2011}{10}
+\bibcite{dahlke2008uncertainty}{11}
+\bibcite{dahlke2009shearlet}{12}
+\bibcite{donoho1995}{13}
+\bibcite{herrholz2010}{14}
+\bibcite{huckle2013}{15}
+\bibcite{mallat1999}{16}
+\bibcite{moreau1962}{17}
+\bibcite{rudin1992}{18}
+\bibcite{tikhonov1977}{19}
+\bibcite{zhao2022}{20}
+\@writefile{toc}{\contentsline {section}{\numberline {A}Appendix}{16}{section.A}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A.1}Complex Soft-Thresholding Operator (\texttt  {Softthreshold.m})}{16}{subsection.A.1}\protected@file@percent }
+\newlabel{code:soft}{{1}{16}{The Complex Soft-Thresholding Operator (\texttt {Softthreshold.m})}{lstlisting.1}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {1}{\ignorespaces The Complex Soft-Thresholding Operator (\texttt  {Softthreshold.m}).}}{16}{lstlisting.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A.2}1-D Signal Denoising and Deblurring}{16}{subsection.A.2}\protected@file@percent }
+\newlabel{code:1d}{{2}{16}{1-D signal pipeline: forward degradation, Fourier-domain soft-thresholding, and Tikhonov deblurring (\texttt {problem1D.m})}{lstlisting.2}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {2}{\ignorespaces 1-D signal pipeline: forward degradation, Fourier-domain soft-thresholding, and Tikhonov deblurring (\texttt  {problem1D.m}).}}{16}{lstlisting.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A.3}2-D Image Joint Deblurring and Denoising}{17}{subsection.A.3}\protected@file@percent }
+\newlabel{code:2d}{{3}{17}{Unified Proximal Gradient Splitting iteration on the Barbara image (\texttt {problem2D.m})}{lstlisting.3}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {3}{\ignorespaces Unified Proximal Gradient Splitting iteration on the Barbara image (\texttt  {problem2D.m}).}}{17}{lstlisting.3}\protected@file@percent }
+\gdef \@abspage@last{19}

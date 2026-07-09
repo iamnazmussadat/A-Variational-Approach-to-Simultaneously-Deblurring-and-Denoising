@@ -1,0 +1,30 @@
+\contentsline {section}{\numberline {1}Part 1: The Degradation Model}{3}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Problem Statement -- The Forward Blurring and Noise Model}{3}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Mathematical Implementation of the Degradation Model}{3}{subsection.1.2}%
+\contentsline {subsubsection}{\numberline {1.2.1}Discretization and Uniform Sampling Bounds}{3}{subsubsection.1.2.1}%
+\contentsline {subsubsection}{\numberline {1.2.2}Constructing the Unitary Fourier Matrix Operator}{3}{subsubsection.1.2.2}%
+\contentsline {subsubsection}{\numberline {1.2.3}Matrix Diagonalisation of Circular Blur Kernels}{4}{subsubsection.1.2.3}%
+\contentsline {subsubsection}{\numberline {1.2.4}The Complete Discrete Forward Implementation}{4}{subsubsection.1.2.4}%
+\contentsline {section}{\numberline {2}Part 2: The Isolated Variational Core Components}{4}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Problem Statement -- Variational Denoising ($L_1$ Regularization)}{4}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Mathematical Proof: Subgradient Optimality and Soft-Thresholding}{5}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Problem Statement -- Pure Deblurring (Tikhonov Regularization)}{5}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}Mathematical Proof: Complex Optimization in the Fourier Domain}{6}{subsection.2.4}%
+\contentsline {section}{\numberline {3}Part 3: The Combined System Optimization}{6}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Problem Statement -- Joint Deblurring and Denoising}{6}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Mathematical Proof: Proximal Gradient Splitting and Quadratic Completion}{6}{subsection.3.2}%
+\contentsline {section}{\numberline {4}Experimental Results and Visualizations}{8}{section.4}%
+\contentsline {subsection}{\numberline {4.1}1-D Signal Denoising and Deblurring Visualizations}{8}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}2-D Image Joint Deblurring and Denoising Visualizations}{10}{subsection.4.2}%
+\contentsline {section}{\numberline {5}Discussion}{11}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Part 1 -- Forward Model and Spectral Efficiency}{11}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Part 2 -- Isolated Component Analysis}{11}{subsection.5.2}%
+\contentsline {paragraph}{$L_1$ denoising and soft-thresholding.}{11}{section*.9}%
+\contentsline {paragraph}{Tikhonov deblurring.}{11}{section*.10}%
+\contentsline {subsection}{\numberline {5.3}Part 3 -- Unified Proximal Gradient Splitting}{11}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}Experimental Observations}{12}{subsection.5.4}%
+\contentsline {section}{\numberline {6}Conclusion}{13}{section.6}%
+\contentsline {section}{\numberline {A}Appendix}{16}{section.A}%
+\contentsline {subsection}{\numberline {A.1}Complex Soft-Thresholding Operator (\texttt {Softthreshold.m})}{16}{subsection.A.1}%
+\contentsline {subsection}{\numberline {A.2}1-D Signal Denoising and Deblurring}{16}{subsection.A.2}%
+\contentsline {subsection}{\numberline {A.3}2-D Image Joint Deblurring and Denoising}{17}{subsection.A.3}%

@@ -1,0 +1,981 @@
+\documentclass[12pt,a4paper]{article}
+
+% --- Core Packages ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{hyperref}
+
+% --- Page Geometry Settings ---
+\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+
+% --- Absolute Graphics Directory Setup ---
+\graphicspath{{D:/Documents/MSc 2/Data Mining/}}
+
+% --- MATLAB Code Block Styling ---
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{matlabstyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=4,
+    language=Matlab
+}
+\lstset{style=matlabstyle}
+
+% --- Document Metadata ---
+\title{\textbf{A Variational Approach to Simultaneously Deblurring and Denoising\\
+with Application to Image Data}\\[1.5ex]
+\large Course: GEO.21.022 Data Mining\\[0.5ex]
+\normalsize Programme: Master in Geomatics}
+\author{Nazmus Sadat\\
+    Matriculation Number: 2826008\\
+    Email: lg26006@hs-nb.de\\[1ex]
+    \ Supervisor: Prof.\ Dr.\ Gerd Teschke\\
+    \small Hochschule Neubrandenburg}
+\date{July, 2026}
+
+% =============================================================================
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This report presents a mathematical derivation and MATLAB implementation
+of a variational approach to the simultaneous deblurring and denoising of signals
+and images. The work is structured in three parts. Part~1 introduces the forward
+degradation model, formalises the continuous periodic signal space $L_2([0,1])$,
+constructs the unitary Discrete Fourier Transform matrix operator, and derives
+the spectral diagonalisation of circular blur kernels via the Discrete Convolution
+Theorem. Part~2 derives closed-form solutions for two isolated core components:
+variational $L_{1}$ denoising (soft-thresholding) and Tikhonov-regularised
+deblurring. Part~3 unifies these components into a single non-smooth cost
+functional and solves it using Proximal Gradient Splitting, yielding a
+frequency-domain fixed-point iteration. Results are validated on a 1-D block
+signal and the 2-D Barbara benchmark image.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+% =============================================================================
+% PART 1
+% =============================================================================
+\section{Part 1: The Degradation Model}
+
+\subsection{Problem Statement -- The Forward Blurring and Noise Model}
+
+Let $x$ represent a pristine, sharp underlying target signal. In physical imaging systems, such as optical lenses or apertures, the
+observed output is corrupted by two distinct degradation mechanisms. The first
+is a deterministic spatial blurring artifact caused by the convolution of $x$
+with a normalized Gaussian Point Spread Function (PSF) $g$, which models the
+impulse response of the optical system \cite{folland1992,daubechies2005}. The
+second is a stochastic perturbation from random thermal or electronic noise,
+modelled as additive zero-mean white Gaussian noise
+\cite{daubechies2005}.
+
+Working within the function space $L_2([0,1])$ of square-integrable periodic
+functions over the unit interval \cite{folland1992}, the observed corrupted
+data vector $y \in \mathbb{R}^N$ is expressed via the linear degradation model
+\cite{daubechies2005,teschke2007}:
+\begin{equation}
+    y = Kx + \epsilon,
+\end{equation}
+where $K $ is the linear convolution operator defined by $ Kx = g * x = \int x(t) g(\cdot - t) dt$. The recovery of the unknown sharp signal $x$ from the observed $y$ constitutes an ill-posed linear inverse
+problem \cite{adcock2013,adcock2014}.
+
+\subsection{Mathematical Implementation of the Degradation Model}
+
+\subsubsection{Discretization and Uniform Sampling Bounds}
+
+To transfer the continuous periodic function space $L_2([0,1])$ into a discrete setting, the continuous time domain is uniformly sampled into a
+finite grid of $N$ computational nodes \cite{folland1992}. The grid constants
+are explicitly defined as:
+\begin{equation}
+    \Delta t = \frac{1}{N}
+    \qquad \text{and} \qquad
+    t_k = k \cdot \Delta t = \frac{k}{N},
+    \quad k = 0, 1, \dots, N-1.
+\end{equation}
+This uniform sampling maps a continuous signal $f \in L_2([0,1])$ to a finite
+data vector $\vec{f} = x \in \mathbb{R}^N$ of discrete samples
+$f_k = f(k \cdot \Delta t)$ \cite{folland1992}. In this discrete framework,
+the forward and inverse transformations across the uniform frequency spacing
+elements $\Delta f = 1/N$ are defined as the symmetric Discrete Fourier
+Transform (DFT) pair \cite{adcock2013}:
+\begin{equation}
+    \hat{f}_\ell
+        = \frac{1}{\sqrt{N}} \sum_{k=0}^{N-1} f_k\, e^{-2\pi i \frac{k\ell}{N}}
+    \qquad \Longleftrightarrow \qquad
+    f_k
+        = \frac{1}{\sqrt{N}} \sum_{\ell=0}^{N-1}
+          \hat{f}_\ell\, e^{+2\pi i \frac{k\ell}{N}}.
+\end{equation}
+
+\subsubsection{Constructing the Unitary Fourier Matrix Operator}
+
+The entire system of discrete Fourier transformations is represented
+algebraically as a structured linear matrix operator $W \in \mathbb{C}^{N
+\times N}$ \cite{golub2013}. The entries of this transformation matrix are
+determined by the complex roots of unity, evaluated across the index
+coordinates $k$ and $\ell$:
+\begin{equation}
+    W = \left(
+        \frac{1}{\sqrt{N}}\, e^{-2\pi i \frac{k\ell}{N}}
+    \right)_{k,\,\ell = 0,\,1,\,\dots,\,N-1}.
+\end{equation}
+The discrete column basis vectors
+$e_\ell = \bigl(\frac{1}{\sqrt{N}} e^{-2\pi i k\ell/N}\bigr)_{k=0}^{N-1}$
+satisfy the orthonormality condition
+$\langle e_\ell,\, e_k \rangle = \delta_{\ell k}$,
+which follows directly from the geometric series identity
+$\sum_{k=0}^{N-1} e^{2\pi i km/N} = 0$ for $m \not\equiv 0 \pmod{N}$
+\cite{folland1992,golub2013}. Consequently, the matrix operator W is orthogonal in the complex inner-product sense, meaning that its inverse equals its conjugate transpose (adjoint) \cite{golub2013}:
+\begin{equation}
+    W^{-1} = W^H = \overline{W}^{\,T} = W^*.
+\end{equation}
+In this matrix-vector notation, the mapping from the physical domain vector
+$x$ to the spectral frequency vector $z$ is executed via direct matrix
+multiplication \cite{golub2013,adcock2013}:
+\begin{equation}
+    \hat{f} \;=\; z \;=\; Wx
+    \qquad \text{and} \qquad
+    f \;=\; x \;=\; W^*z.
+\end{equation}
+
+\subsubsection{Matrix Diagonalisation of Circular Blur Kernels}
+
+The forward spatial blur artifact is caused by the normalized Gaussian PSF $g$.
+Because the domain boundaries are periodic, the discrete convolution operation
+behaves as a shift-invariant linear system, causing the convolution matrix
+$K \in \mathbb{R}^{N \times N}$ to possess a circulant structure
+\cite{golub2013}. By the Discrete Convolution Theorem, applying the unitary
+similarity transformation $W(\,\cdot\,)W^*$ maps circular spatial convolution
+directly into a decoupled pointwise algebraic multiplication in the frequency
+domain \cite{daubechies2005,adcock2013}:
+\begin{equation}
+    W\!\left(\vec{f} * \vec{g}\right) = \sqrt{N}\; W(\vec{f}) \cdot W(\vec{g}),
+    \qquad
+    WKW^* = \Lambda_g
+          = \mathrm{diag}(\hat{g}_0,\,\hat{g}_1,\,\dots,\,\hat{g}_{N-1}).
+\end{equation}
+This property allows the forward blurring operator to be evaluated
+coordinate-by-coordinate in the frequency domain, bypassing the $\mathcal{O}(N^2)$
+cost of direct matrix-vector multiplication \cite{golub2013}. Transforming back
+into the spatial domain via the adjoint operator $W^*$ yields:
+\begin{equation}
+    x_{\text{blur}} = Kx = W^*\Lambda_g\, Wx.
+\end{equation}
+
+\subsubsection{The Complete Discrete Forward Implementation}
+
+Combining the diagonalised blur operator with the discrete white Gaussian noise
+vector $\epsilon \in \mathbb{R}^N$ yields the complete computable forward
+implementation of the physical degradation model
+\cite{daubechies2005,teschke2007,adcock2013}:
+\begin{equation}
+    y = W^*\Lambda_g\, Wx + \epsilon.
+\end{equation}
+Decoupled coordinate-wise at every discrete frequency index $\ell$, the
+algebraic system reduces to the scalar equation:
+\begin{equation}
+    \boxed{
+        \hat{y}_\ell = \hat{g}_\ell \cdot \hat{x}_\ell + \hat{\epsilon}_\ell,
+        \qquad \ell = 0,\,1,\,\dots,\,N-1.
+    }
+\end{equation}
+
+
+% =============================================================================
+% PART 2
+% =============================================================================
+\section{Part 2: The Isolated Variational Core Components}
+
+\subsection{Problem Statement -- Variational Denoising ($L_1$ Regularization)}
+
+Assuming the system contains no blur ($K = \text{Id}$), we reconstruct a clean
+signal estimate from a noisy observation $y$ by minimizing an edge-preserving
+cost functional \cite{daubechies2005,daubechies2007}. This model balances a
+quadratic data fidelity term against a non-smooth $L_1$ penalty to promote
+transform-domain sparsity \cite{donoho1995}:
+\begin{equation}
+    \min_{x} \left\{ \Phi_{\gamma}(x) = \|y - x\|^2 + \gamma \|x\|_1 \right\},
+\end{equation}
+where $\gamma > 0$ balances data proximity against structural sparsity
+\cite{beck2009}.
+
+\subsection{Mathematical Proof: Subgradient Optimality and Soft-Thresholding}
+
+Expanding this functional coordinate-wise over the discrete grid of length $N$:
+\begin{equation}
+    \phi_{\gamma}(x) = \sum_{k=0}^{N-1}\bigl(|y_k - x_k|^2 + \gamma|x_k|\bigr).
+\end{equation}
+Since all indices are independent, we isolate and minimize the scalar
+sub-problem for a single coordinate $x_k$. Because the absolute value function
+$|x_k|$ is non-differentiable at the origin, we compute its subdifferential
+operator $\partial|t| = \mathrm{sign}(t)$, defined as \cite{daubechies2005,daubechies2007,donoho1995}:
+\begin{equation}
+    \mathrm{sign}(t) =
+    \begin{cases}
+        \{+1\}    & t > 0 \\
+        \{-1\}    & t < 0 \\
+        {[-1, 1]} & t = 0
+    \end{cases}
+\end{equation}
+Setting the subgradient of the coordinate functional to contain 0 yields:
+\begin{equation}
+    -2(y_k - x_k) + \gamma\,\mathrm{sign}(x_k) \ni 0
+    \quad\implies\quad
+    y_k - x_k \in \tfrac{\gamma}{2}\,\mathrm{sign}(x_k).
+\end{equation}
+We analyze this condition systematically across three logical domains:
+\begin{itemize}
+    \item \textbf{Case 1 ($x_k > 0$):} $\mathrm{sign}(x_k) = 1$. The expression
+          simplifies to $x_k = y_k - \frac{\gamma}{2}$, valid if and only if
+          $y_k > \frac{\gamma}{2}$.
+    \item \textbf{Case 2 ($x_k < 0$):} $\mathrm{sign}(x_k) = -1$. The expression
+          simplifies to $x_k = y_k + \frac{\gamma}{2}$, valid if and only if
+          $y_k < -\frac{\gamma}{2}$.
+    \item \textbf{Case 3 ($x_k = 0$):} $\mathrm{sign}(x_k) \in [-1,1]$, which
+          yields $|y_k| \le \frac{\gamma}{2}$.
+\end{itemize}
+Combining these domains produces the real-valued \textit{Soft-Thresholding
+Operator} $S_{\gamma/2}(y_k) = \mathrm{sign}(y_k)\cdot\max(|y_k| -
+\frac{\gamma}{2}, 0)$ \cite{donoho1995,beck2009}. For complex-valued Fourier
+coefficients, the operation isolates the phase angle $\phi$ while shrinking
+the magnitude radius toward zero:
+\begin{equation}
+    \boxed{x_k = S_{\gamma/2}(y_k)
+        = \max\!\bigl(|y_k| - \gamma,\,0\bigr)\cdot e^{i\,\mathrm{angle}(y_k)}.}
+\end{equation}
+
+\subsection{Problem Statement -- Pure Deblurring (Tikhonov Regularization)}
+
+Assuming the noise layer is negligible ($\epsilon \approx 0$), we reconstruct
+a sharp signal estimate $x$ from a purely blurred observation $y$ by minimizing
+a regularized quadratic objective function \cite{daubechies2005,huckle2013}:
+\begin{equation}
+    \min_{x} \left\{ \phi_{\alpha}(x) = \|y - Kx\|^2 + \alpha \|x\|^2 \right\},
+\end{equation}
+where $\alpha > 0$ is the Tikhonov regularization factor introduced to stabilize
+the ill-posed inverse problem \cite{huckle2013}.
+
+\subsection{Mathematical Proof: Complex Optimization in the Fourier Domain}
+
+Direct spectral inversion ($\hat{x}_k = \hat{y}_k / \hat{g}_k$) is highly
+unstable because a Gaussian blur kernel behaves as a low-pass filter whose
+higher frequencies decay exponentially toward zero ($\hat{g}_k \to 0$)
+\cite{huckle2013}. Any noise at those high frequencies causes the direct
+division to explode.
+
+Applying Parseval's Relation, we reformulate the objective in the spectral
+domain:
+\begin{equation}
+    \min_{\hat{x}}\;\hat{\phi}_{\alpha}(\hat{x})
+        = \sum_{k=0}^{N-1}\Bigl(
+            |\hat{y}_k - \hat{g}_k\hat{x}_k|^2 + \alpha|\hat{x}_k|^2
+          \Bigr).
+\end{equation}
+Using the complex property $|z|^2 = z\bar{z}$, we expand the cost term for an
+individual coefficient $\hat{x}_k$:
+\begin{equation}
+    \hat{\phi}_{\alpha}(\hat{x}_k)
+        = |\hat{y}_k|^2
+          - \bar{\hat{g}}_k\bar{\hat{x}}_k\hat{y}_k
+          - \hat{g}_k\hat{x}_k\bar{\hat{y}}_k
+          + |\hat{g}_k|^2|\hat{x}_k|^2
+          + \alpha|\hat{x}_k|^2.
+\end{equation}
+We take the complex derivative with respect to the conjugate variable
+$\bar{\hat{x}}_k$ via Wirtinger calculus (where
+$\partial\hat{x}_k/\partial\bar{\hat{x}}_k = 0$ and
+$\partial\bar{\hat{x}}_k/\partial\bar{\hat{x}}_k = 1$) and set it to zero:
+\begin{equation}
+    \frac{\partial\hat{\phi}_{\alpha}}{\partial\bar{\hat{x}}_k}
+        = -\bar{\hat{g}}_k\hat{y}_k
+          + |\hat{g}_k|^2\hat{x}_k
+          + \alpha\hat{x}_k = 0.
+\end{equation}
+Grouping the terms to isolate the target sharp signal coefficient yields the
+analytical solution:
+\begin{equation}
+    \bigl(|\hat{g}_k|^2 + \alpha\bigr)\hat{x}_k
+        = \hat{y}_k\cdot\bar{\hat{g}}_k
+    \quad\implies\quad
+    \boxed{\hat{x}_k
+        = \frac{\hat{y}_k\cdot\bar{\hat{g}}_k}{|\hat{g}_k|^2 + \alpha}.}
+\end{equation}
+With $\alpha > 0$, the denominator remains strictly bounded away from zero
+across all frequencies, suppressing noise amplification
+\cite{huckle2013,dahlke2009shearlet}.
+
+% =============================================================================
+% PART 3
+% =============================================================================
+\section{Part 3: The Combined System Optimization}
+
+\subsection{Problem Statement -- Joint Deblurring and Denoising}
+
+When a signal or image simultaneously suffers from both a spatial blur
+operator $K$ and an additive noise layer, we resolve the complete
+reconstruction by minimizing a unified variational functional combining our
+previous parts \cite{daubechies2005,beck2009,zhao2022}:
+\begin{equation}
+    \min_{x}\;\Phi(x)
+        = \underbrace{\|y - Kx\|^2 + \alpha\|x\|^2}_{\text{Smooth Energy Part: }f(x)}
+          + \underbrace{\gamma\|x\|_1}_{\text{Non-smooth Part: }g(x)}.
+\end{equation}
+
+\subsection{Mathematical Proof: Proximal Gradient Splitting and Quadratic Completion}
+
+Because the smooth energy term $f(x)$ is continuously differentiable and the
+sparse regularizer $g(x)$ is non-smooth but proximally mappable, we solve the
+system using \textit{Proximal Gradient Splitting} \cite{beck2009,daubechies2007}.
+We begin by expanding the smooth quadratic terms into inner products:
+\begin{equation}
+    E_{\text{smooth}}(x)
+        = \langle y - Kx,\,y - Kx\rangle + \langle\alpha x,\,\alpha x\rangle
+        = \langle y, y\rangle
+          - 2\langle K^*y,\,x\rangle
+          + \bigl\langle x,\,(K^*K + \alpha^2)\,x\bigr\rangle.
+\end{equation}
+We define a symmetric, positive-definite operator $T^2 := K^*K + \alpha^2$,
+implying $T = \sqrt{K^*K + \alpha^2}$. Since $\alpha > 0$, the inverse
+operator $T^{-1}$ is guaranteed to exist. Substituting
+$\langle x, T^2 x\rangle = \langle Tx, Tx\rangle$ yields:
+\begin{equation}
+    E_{\text{smooth}}(x)
+        = \langle y, y\rangle - 2\langle K^*y, x\rangle + \langle Tx, Tx\rangle.
+\end{equation}
+To perform quadratic completion, we introduce an identity mapping
+$\text{Id} = T\cdot T^{-1}$ into the cross-term and apply the self-adjoint
+property of the inverse operator ($T^{-1} = (T^{-1})^*$):
+\begin{equation}
+    -2\langle K^*y,\,T^{-1}Tx\rangle
+        = -2\langle T^{-1}K^*y,\,Tx\rangle.
+\end{equation}
+Letting $\tilde{y} := T^{-1}K^*y$, we complete the square by adding and
+subtracting $\|\tilde{y}\|^2 = \langle\tilde{y},\tilde{y}\rangle$:
+\begin{equation}
+    E_{\text{smooth}}(x)
+        = \underbrace{
+            \langle\tilde{y},\tilde{y}\rangle
+            - 2\langle\tilde{y}, Tx\rangle
+            + \langle Tx, Tx\rangle
+          }_{\|\tilde{y} - Tx\|^2}
+          + \langle y, y\rangle - \langle\tilde{y},\tilde{y}\rangle
+        = \|\tilde{y} - Tx\|^2 + \text{constant}.
+\end{equation}
+We plug this simplified expression back into the global problem alongside a
+proximal regularization term centered around the current state estimate $a$
+(representing $\hat{x}^n$) with step-size controller $C$:
+\begin{equation}
+    \min_{x}\;\Psi_{\text{prox}}(x)
+        = \|\tilde{y} - Tx\|^2
+          + \gamma\|x\|_1
+          + C\|x - a\|^2
+          - \|Tx - Ta\|^2.
+\end{equation}
+To locate the update direction, we expand the smooth quadratics and compute
+the gradient with respect to $x$:
+\begin{multline}
+    \nabla_{x}\Bigl(
+        \|\tilde{y}\|^2
+        - 2\langle T^*\tilde{y}, x\rangle
+        + \langle x, T^*Tx\rangle
+        + C\|x - a\|^2
+        - \langle x, T^*Tx\rangle
+        + 2\langle T^*Ta, x\rangle
+        - \|Ta\|^2
+    \Bigr) = 0.
+\end{multline}
+The complex tracking operators $\langle x, T^*Tx\rangle$ completely cancel
+each other out. Evaluating the remaining derivatives yields:
+\begin{equation}
+    -2T^*\tilde{y} + 2C(x - a) + 2T^*Ta = 0
+    \quad\implies\quad
+    Cx = T^*\tilde{y} + Ca - T^*Ta.
+\end{equation}
+To account for the non-smooth $L_1$ penalty term, we map this isolated step
+directly through the Soft-Thresholding proximal operator:
+\begin{equation}
+    x = S_{\gamma/2}\!\left(
+        \frac{T^*\tilde{y} + Ca - T^*Ta}{C}
+    \right).
+\end{equation}
+Finally, we substitute the known base variables back into the operator slots:
+\begin{align}
+    T^*\tilde{y} &= T^*(T^{-1}K^*y) = K^*y, \\
+    T^*Ta        &= T^2a = (K^*K + \alpha^2)\,a.
+\end{align}
+This yields the exact iterative fixed-point algorithm:
+\begin{equation}
+    \boxed{x = S_{\gamma/2}\!\left(
+        \frac{K^*y + Ca - (K^*K + \alpha^2)\,a}{C}
+    \right).}
+\end{equation}
+To ensure the gradient mapping remains strictly contractive and stable, the
+parameter $C$ must strictly dominate the operator spectrum, satisfying
+\cite{beck2009}:
+\begin{equation}
+    \|K^*K + \alpha^2\| < C.
+\end{equation}
+
+% =============================================================================
+% EXPERIMENTAL RESULTS
+% =============================================================================
+\newpage
+\section{Experimental Results and Visualizations}
+
+In this section we present the structural results and visualizations generated
+by executing the variational models. Figures~\ref{fig:sig_clean}
+through~\ref{fig:sig_restored} document the step-by-step 1-D signal
+degradation and its subsequent sequential deblurring and denoising restoration.
+Figures~\ref{fig:img_input} and~\ref{fig:img_output} display the simultaneous
+2-D image restoration results achieved using the unified proximal splitting
+iteration.
+
+\subsection{1-D Signal Denoising and Deblurring Visualizations}
+
+\begin{figure}[H]
+	\centering
+	\makebox[\textwidth][c]{
+		\includegraphics[width=1.0\textwidth]{D:/Documents/MSc 2/Data Mining/Figure_3.png}
+	}
+	\caption{Original clean 1-D block target signal $f$ containing sharp structural step transitions.}
+	\label{fig:sig_clean}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	\makebox[\textwidth][c]{
+		\includegraphics[width=1.0\textwidth]{D:/Documents/MSc 2/Data Mining/Figure_4.png}
+	}
+	\caption{The centered Gaussian blur kernel $g$ generated in the spatial domain ($\sigma = 0.05$).}
+	\label{fig:sig_kernel}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	\makebox[\textwidth][c]{
+		\includegraphics[width=1.0\textwidth]{D:/Documents/MSc 2/Data Mining/Figure_5.png}
+	}
+	\caption{The smooth blurred signal tracking output prior to the introduction of noise.}
+	\label{fig:sig_blurred}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	\makebox[\textwidth][c]{
+		\includegraphics[width=1.0\textwidth]{D:/Documents/MSc 2/Data Mining/Figure_6.png}
+	}
+	\caption{Fully degraded 1-D input signal displaying both low-frequency blur and heavy high-frequency white Gaussian noise ($\epsilon = 0.3$).}
+	\label{fig:sig_noisy}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	\makebox[\textwidth][c]{
+		\includegraphics[width=1.0\textwidth]{D:/Documents/MSc 2/Data Mining/Figure_7.png}
+	}
+	\caption{Comparative breakdown of the 1-D signal restoration pipeline: Fourier coefficient profiles before and after soft-thresholding (top), the isolated denoised time signal (bottom-left), and the final restoration comparing the regularized output against the sharp target curve (bottom-right).}
+	\label{fig:sig_restored}
+\end{figure}
+
+\newpage
+\subsection{2-D Image Joint Deblurring and Denoising Visualizations}
+
+\begin{figure}[H]
+	\centering
+	\makebox[\textwidth][c]{
+		\includegraphics[width=1.0\textwidth]{D:/Documents/MSc 2/Data Mining/Figure_8.png}
+	}
+	\caption{2-D Image Simulation Inputs: The original sharp Barbara benchmark image matrix $x$ (left), and the degraded observation image $y$ corrupted simultaneously by spatial lens blur and Gaussian noise (right).}
+	\label{fig:img_input}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	\makebox[\textwidth][c]{
+		\includegraphics[width=1.0\textwidth]{D:/Documents/MSc 2/Data Mining/Figure_9.png}
+	}
+	\caption{2-D Proximal Splitting Results: Side-by-side comparison tracking the heavily degraded input observation (left) against the final restored image generated after 100 iterations of the unified variational loop (right).}
+	\label{fig:img_output}
+\end{figure}
+
+% =============================================================================
+% DISCUSSION
+% =============================================================================
+\newpage
+\section{Discussion}
+
+\subsection{Part 1 -- Forward Model and Spectral Efficiency}
+
+The spectral diagonalisation proof in Part~1 establishes that any space-invariant
+blur operator $K$ admits an exact decomposition into pointwise Fourier
+multiplications \cite{golub2013}. This is not merely a computational shortcut;
+it reveals the deep structural regularity of the degradation model
+\cite{daubechies2005}. The uniform sampling framework, grounded in the
+$L_2([0,1])$ function space \cite{folland1992}, guarantees that the DFT matrix
+$W$ is strictly unitary and that the circulant structure of $K$ is exactly
+preserved in the discrete setting \cite{golub2013,adcock2013}. Each frequency
+band $\ell$ degrades independently according to the scalar equation
+$\hat{y}_\ell = \hat{g}_\ell\hat{x}_\ell + \hat{\epsilon}_\ell$, meaning the
+reconstruction problem also separates frequency-by-frequency
+\cite{daubechies2005,adcock2014}. The practical consequence is a reduction in
+computational complexity from $\mathcal{O}(N^2)$ matrix operations to
+$\mathcal{O}(N\log N)$ FFT operations, making the approach fully scalable to
+high-resolution images \cite{golub2013}.
+
+\subsection{Part 2 -- Isolated Component Analysis}
+
+\paragraph{$L_1$ denoising and soft-thresholding.}
+The three-case subgradient analysis demonstrates why soft-thresholding is the
+exact, not approximate, solution to the $L_1$-penalised denoising problem
+\cite{donoho1995}. The threshold $\gamma/2$ acts as a dead-zone: frequency
+coefficients whose magnitude falls below this threshold are set exactly to zero,
+enforcing strict sparsity \cite{daubechies2005,daubechies2007}. Coefficients
+above the threshold are shrunk toward zero by a fixed amount, preserving their
+sign and relative ordering \cite{donoho1995}. This makes the operator ideally
+suited for Fourier-domain processing because noise manifests as small-amplitude
+high-frequency coefficients that are selectively eliminated without disturbing
+the dominant structural components \cite{beck2009}.
+
+\paragraph{Tikhonov deblurring.}
+The Wirtinger calculus derivation shows that the Tikhonov solution is a
+frequency-wise Wiener-type filter:
+$\hat{x}_k = \bar{\hat{g}}_k\hat{y}_k / (|\hat{g}_k|^2 + \alpha)$
+\cite{huckle2013,daubechies2005}. The parameter $\alpha$ acts as a
+frequency-dependent regularisation floor
+\cite{dahlke2009shearlet,dahlke2008uncertainty}. At frequencies where
+$|\hat{g}_k|$ is large (low frequencies, well-represented in the blurred
+signal), $\alpha$ has negligible effect and the formula approximates the true
+inverse filter $1/\hat{g}_k$. At high frequencies where $|\hat{g}_k| \approx 0$,
+the denominator is stabilised by $\alpha$, preventing the noise amplification
+that would destroy a naive direct inversion \cite{huckle2013}.
+
+\subsection{Part 3 -- Unified Proximal Gradient Splitting}
+
+The central algebraic insight of Part~3 is the cancellation of the quadratic
+tracking matrices $\langle x, T^*Tx\rangle$ during the gradient computation of
+the proximal objective \cite{beck2009}. This cancellation is not accidental: it
+arises precisely because the proximal linearisation term $C\|x - a\|^2 -
+\|Tx - Ta\|^2$ is designed to approximate the curvature of the smooth energy
+$E_{\text{smooth}}$ locally around $a$, leaving only linear gradient information
+\cite{daubechies2005}. The result is a clean, closed-form update that requires
+no matrix inversions at each step \cite{beck2009,zhao2022}.
+
+The stability condition $C > \|K^*K + \alpha^2\|$ is equivalent to the
+Lipschitz-continuity requirement for the gradient of $f(x)$ \cite{beck2009}.
+In the Fourier domain it simplifies to $C > \max_\ell(|\hat{g}_\ell|^2) +
+\alpha$, which is trivially satisfied by the MATLAB implementation using
+$C = \max(|\hat{g}_\ell|^2) + \alpha + 0.1$ \cite{daubechies2005}.
+
+\subsection{Experimental Observations}
+
+The 1-D signal experiments (Figures~\ref{fig:sig_clean}--\ref{fig:sig_restored})
+confirm the expected behaviour at every stage of the pipeline. The blurred signal
+loses its sharp step edges while remaining smooth; adding noise introduces dense
+high-amplitude oscillations. After Fourier-domain soft-thresholding, the noise
+is largely eliminated and the smooth blurred shape is recovered. The final
+Tikhonov deblurring step restores the sharp step transitions, with the
+``Denoised + Deblurred'' curve closely tracking the original target.
+
+The 2-D image experiments (Figures~\ref{fig:img_input}--\ref{fig:img_output})
+demonstrate the same principles at larger scale. The restored Barbara image
+exhibits noticeably sharper edges and substantially reduced noise compared to
+the degraded input after only 100 iterations. Fine-grained textures such as
+the striped fabric are partially recovered; further iterations or a larger
+$\gamma$ value would improve this at the cost of additional computation.
+
+A key practical observation is that the $\gamma$ parameter controls a
+trade-off between noise suppression and fine-detail preservation. The value
+$\gamma = 2500$ was found to perform well for the Barbara image at noise
+level 15, but optimal parameter selection in general requires either prior
+knowledge of the noise level or a cross-validation strategy.
+
+% =============================================================================
+% CONCLUSION
+% =============================================================================
+\newpage
+\section{Conclusion}
+
+This report has presented a rigorous and self-contained derivation of a
+variational approach to simultaneous image deblurring and denoising. The
+three-part structure progressively builds from the physical forward model to
+a fully implementable frequency-domain algorithm:
+
+\begin{itemize}
+    \item \textbf{Part~1} formalised the $L_2([0,1])$ periodic signal space,
+          constructed the unitary DFT matrix operator $W$, and established
+          the spectral diagonalisation of the circular convolution operator,
+          reducing the full $N \times N$ inversion problem to a set of
+          independent scalar problems in the Fourier domain
+          \cite{folland1992,golub2013,daubechies2005}.
+    \item \textbf{Part~2} derived exact closed-form solutions for the two
+          core sub-problems: the Soft-Thresholding proximal operator for
+          $L_1$ denoising, and the Tikhonov Wiener-type filter for
+          regularised deblurring \cite{donoho1995,huckle2013}.
+    \item \textbf{Part~3} unified both components into a single non-smooth
+          cost functional and solved it using Proximal Gradient Splitting.
+          The quadratic completion and operator packaging steps yielded the
+          clean, provably convergent fixed-point iteration (Eq.~(27)),
+          implementable in a few lines of MATLAB \cite{beck2009,daubechies2005}.
+\end{itemize}
+
+The resulting algorithm operates entirely in the Fourier domain, with each
+iteration dominated by FFT operations of complexity $\mathcal{O}(N\log N)$.
+The theoretical convergence guarantee (stability condition $C > \|K^*K +
+\alpha^2\|$) is automatically satisfied by the parameter selection strategy
+used in the implementation \cite{beck2009}.
+
+Experimental validation on both a 1-D block signal and the 2-D Barbara
+benchmark image confirmed clear visual improvement over the degraded inputs,
+consistent with the mathematical predictions \cite{daubechies2005,adcock2013}.
+Future work could explore adaptive parameter selection strategies for $\alpha$
+and $\gamma$, wavelet-domain sparsity priors as alternatives to Fourier-domain
+$L_1$ penalisation \cite{teschke2007,adcock2014}, and extensions to
+non-stationary or spatially varying blur models.
+
+% =============================================================================
+% REFERENCES
+% =============================================================================
+\newpage
+\begin{thebibliography}{99}
+
+\bibitem{folland1992}
+G.~B.~Folland,
+\textit{Fourier Analysis and Its Applications},
+American Mathematical Society, 1992.
+
+\bibitem{golub2013}
+G.~H.~Golub and C.~F.~Van~Loan,
+\textit{Matrix Computations},
+4th ed., Johns Hopkins University Press, Baltimore, 2013.
+
+\bibitem{daubechies2005}
+I.~Daubechies and G.~Teschke,
+\textit{Variational Image Restoration by Means of Wavelets: Simultaneous
+Decomposition, Deblurring, and Denoising},
+Applied and Computational Harmonic Analysis, vol.~19, no.~1, pp.~1--16, 2005.
+
+\bibitem{teschke2007}
+G.~Teschke,
+\textit{Multi-Frame Representations in Linear Inverse Problems with Mixed
+Multi-Constraints},
+Applied and Computational Harmonic Analysis, vol.~22, no.~1, pp.~43--60, 2007.
+
+\bibitem{adcock2013}
+B.~Adcock, A.~C.~Hansen, E.~Herrholz, and G.~Teschke,
+\textit{Generalized Sampling: Extension to Frames and Inverse and Ill-Posed
+Problems},
+Inverse Problems, vol.~29, no.~1, 015008, 2013.
+
+\bibitem{adcock2014}
+B.~Adcock, A.~C.~Hansen, B.~Roman, and G.~Teschke,
+\textit{Generalized Sampling: Stable Reconstructions, Inverse Problems and
+Compressed Sensing over the Continuum},
+Advances in Imaging and Electron Physics, vol.~182, pp.~1--51, 2014.
+
+\bibitem{fornasier2009}
+M.~Fornasier, R.~Ramlau, and G.~Teschke,
+\textit{The Application of Joint Sparsity and Total Variation Minimization
+Algorithms to a Real-Life Art Restoration Problem},
+Advances in Computational Mathematics, vol.~31, pp.~157--184, 2009.
+
+\bibitem{daubechies2007}
+I.~Daubechies, G.~Teschke, and L.~Vese,
+\textit{Iteratively Solving Linear Inverse Problems under General Convex
+Constraints},
+Inverse Problems and Imaging, vol.~1, no.~1, pp.~29--46, 2007.
+
+\bibitem{beck2009}
+A.~Beck and M.~Teboulle,
+\textit{A Fast Iterative Shrinkage-Thresholding Algorithm for Linear Inverse
+Problems},
+SIAM Journal on Imaging Sciences, vol.~2, no.~1, pp.~183--202, 2009.
+
+\bibitem{combettes2011}
+P.~L.~Combettes and J.-C.~Pesquet,
+\textit{Proximal Splitting Methods in Signal Processing},
+in \textit{Fixed-Point Algorithms for Inverse Problems in Science and
+Engineering}, Springer, New York, 2011, pp.~185--212.
+
+\bibitem{dahlke2008uncertainty}
+S.~Dahlke, G.~Kutyniok, P.~Maass, C.~Sagiv, H.-G.~Stark, and G.~Teschke,
+\textit{The Uncertainty Principle Associated with the Continuous Shearlet
+Transform},
+International Journal of Wavelets, Multiresolution and Information Processing,
+vol.~6, no.~2, pp.~157--181, 2008.
+
+\bibitem{dahlke2009shearlet}
+S.~Dahlke, G.~Kutyniok, G.~Steidl, and G.~Teschke,
+\textit{Shearlet Coorbit Spaces and Associated Banach Frames},
+Applied and Computational Harmonic Analysis, vol.~27, no.~2, pp.~195--214,
+2009.
+
+\bibitem{donoho1995}
+D.~L.~Donoho,
+\textit{De-Noising by Soft-Thresholding},
+IEEE Transactions on Information Theory, vol.~41, no.~3, pp.~613--627, 1995.
+
+\bibitem{herrholz2010}
+E.~Herrholz and G.~Teschke,
+\textit{Compressive Sensing Principles and Iterative Sparse Recovery for
+Inverse and Ill-Posed Problems},
+Inverse Problems, vol.~26, 125012, 2010.
+
+\bibitem{huckle2013}
+T.~Huckle and M.~Sedlacek,
+\textit{Data Based Regularization for Discrete Deconvolution Problems},
+BIT Numerical Mathematics, vol.~53, no.~2, pp.~459--473, 2013.
+
+\bibitem{mallat1999}
+S.~Mallat,
+\textit{A Wavelet Tour of Signal Processing},
+Academic Press, 2nd edition, 1999.
+
+\bibitem{moreau1962}
+J.-J.~Moreau,
+\textit{Fonctions convexes duales et points proximaux dans un espace hilbertien},
+Comptes Rendus de l'Acad\'emie des Sciences, vol.~255, pp.~2897--2899, 1962.
+
+\bibitem{rudin1992}
+L.~I.~Rudin, S.~Osher, and E.~Fatemi,
+\textit{Nonlinear Total Variation Based Noise Removal Algorithms},
+Physica D: Nonlinear Phenomena, vol.~60, no.~1--4, pp.~259--268, 1992.
+
+\bibitem{tikhonov1977}
+A.~N.~Tikhonov and V.~Y.~Arsenin,
+\textit{Solutions of Ill-Posed Problems},
+V.~H.~Winston \& Sons, Washington D.C., 1977.
+
+\bibitem{zhao2022}
+Y.~Zhao, Y.~Xu, Q.~Yan, D.~Yang, X.~Wang, and L.-M.~Po,
+\textit{D2HNet: Joint Denoising and Deblurring with Hierarchical Network for
+Robust Night Image Restoration},
+in \textit{Proceedings of the European Conference on Computer Vision (ECCV)},
+Springer Nature Switzerland, Cham, 2022, pp.~91--110.
+
+\end{thebibliography}
+
+% =============================================================================
+% APPENDIX
+% =============================================================================
+\newpage
+\appendix
+\section{Appendix}
+
+MATLAB Code and all source files are located in:
+\begin{center}
+    \texttt{D:\textbackslash{}Documents\textbackslash{}MSc 2%
+    \textbackslash{}Data Mining\textbackslash{}}
+\end{center}
+The helper function \texttt{Softthreshold.m} and the data file
+\texttt{Barbara.mat} must reside in this folder or on the MATLAB path.
+
+\subsection{Complex Soft-Thresholding Operator (\texttt{Softthreshold.m})}
+
+\begin{lstlisting}[style=matlabstyle,
+    caption={The Complex Soft-Thresholding Operator
+    (\texttt{Softthreshold.m}).},
+    label=code:soft]
+function [y] = Softthreshold(x, lambda)
+% Complex Soft-Thresholding Operator
+% Isolates the phase angle and shrinks the magnitude radius toward zero.
+phi = angle(x);
+r   = abs(x);
+
+y = max(r - lambda, 0) .* exp(i * phi);
+end
+\end{lstlisting}
+
+\subsection{1-D Signal Denoising and Deblurring}
+
+\begin{lstlisting}[style=matlabstyle,
+    caption={1-D signal pipeline: forward degradation, Fourier-domain
+    soft-thresholding, and Tikhonov deblurring (\texttt{problem1D.m}).},
+    label=code:1d]
+clear all; clc; close all;
+
+%% 1. Setup Original Signal
+N = 1024;
+t = (0:N-1)./N;
+f = double(and(t>0.2, t<0.5));
+figure(1)
+plot(t, f, 'LineWidth', 1.5)
+title('Original Clean Block Signal')
+grid on;
+
+%% 2. TASK A: Implement Blur and Noise
+s = 0.05;
+g = exp(-((t-0.5)./s).^2);
+S = sum(g)./N;
+g = g./S;                           % Normalize the kernel
+figure(2)
+plot(t, g, 'LineWidth', 1.5)
+title('Gaussian Blur Kernel (Centered)')
+grid on;
+
+% Perform forward blurring using Convolution Theorem
+Ff = fft(f);
+Fg = fft(g);
+fg = fftshift(ifft(Ff.*Fg))./N;
+figure(3)
+plot(t, fg, 'LineWidth', 1.5)
+title('Blurred Signal (No Noise)')
+grid on;
+
+% Add random Gaussian noise
+noise    = randn(size(fg));
+eps      = 0.3;
+fg_noise = fg + eps*noise;
+figure(4)
+plot(t, fg_noise)
+title('Degraded Signal (Blurred + Noisy)')
+grid on;
+
+%% 3. TASK B: Denoise then Deblur
+Ffg_noise = fft(fg_noise);
+figure(5)
+subplot(2,2,1)
+plot(abs(Ffg_noise))
+title('Noisy Fourier Coefficients')
+grid on;
+
+% Apply complex Soft-Thresholding (denoising step)
+lambda       = 20;
+Ffg_denoise  = Softthreshold(Ffg_noise, lambda);
+subplot(2,2,2)
+plot(abs(Ffg_denoise))
+title('Denoised Fourier Coefficients')
+grid on;
+
+% Reconstruct denoised (still blurred) signal
+fg_denoise = real(ifft(Ffg_denoise));
+subplot(2,2,3)
+plot(t, fg_denoise)
+title('Denoised Time Signal')
+grid on;
+
+% Tikhonov Deblurring in Fourier domain
+alpha               = 0.01;
+Ffg_denoise_deblurr = Ffg_denoise .* conj(Fg) ./ (abs(Fg).^2 + alpha) .* N;
+fg_denoise_deblurr  = real(fftshift(ifft(Ffg_denoise_deblurr)));
+
+% Final restoration comparison
+subplot(2,2,4)
+plot(t, fg_denoise,         'g',   'LineWidth', 1);   hold on;
+plot(t, fg_denoise_deblurr, 'b',   'LineWidth', 1.5);
+plot(t, f,                  'r--', 'LineWidth', 1.5);
+title('Final Restoration Comparison')
+legend('Denoised Only', 'Denoised + Deblurred', 'Original Target')
+grid on;
+\end{lstlisting}
+
+\subsection{2-D Image Joint Deblurring and Denoising}
+
+\begin{lstlisting}[style=matlabstyle,
+    caption={Unified Proximal Gradient Splitting iteration on the Barbara
+    image (\texttt{problem2D.m}).},
+    label=code:2d]
+clear all; clc; close all;
+
+%% 1. Load and Setup 2-D Image
+load Barbara.mat
+f = double(cdata(:,:,1));           % Extract 2-D intensity grid
+[rows, cols] = size(f);
+N = rows;
+
+% Create a coordinate grid centered at 0 for the Gaussian blur
+[X, Y] = meshgrid(-N/2 : N/2-1, -N/2 : N/2-1);
+
+%% 2. Generate 2-D Gaussian Blur Kernel & Noise Simulation
+s         = 2.0;                    % Structural width of image blur
+g_spatial = exp(-(X.^2 + Y.^2)./(2*s^2));
+g_spatial = g_spatial ./ sum(g_spatial(:));  % Normalize kernel
+
+% Transform kernel to Fourier Domain and apply shift alignment
+Fg = fft2(fftshift(g_spatial));
+
+% Simulate Forward Degradation: y = Kx + noise
+Ff     = fft2(f);
+y_blur = real(ifft2(Ff .* Fg));
+
+% Add background white Gaussian noise
+eps_noise   = randn(size(f));
+noise_level = 15;
+y = y_blur + noise_level * eps_noise;  % Corrupted observation matrix
+
+figure(1)
+subplot(1,2,1); imagesc(f); colormap gray; axis image;
+title('Original Clean Image (x)');
+subplot(1,2,2); imagesc(y); colormap gray; axis image;
+title('Degraded Input Image (y)');
+
+%% 3. Setup Iteration Parameters (From Handwritten Notes)
+Fy      = fft2(y);           % hat{y}
+Fg_conj = conj(Fg);          % conj(hat{g})  -- adjoint K*
+Fg_mag2 = abs(Fg).^2;        % |hat{g}|^2
+
+% Variational hyperparameters
+alpha = 0.005;                % Tikhonov parameter
+gamma = 2500;                 % Denoising threshold scale
+
+% Step size: C > max(|hat{g}|^2) + alpha  (stability condition)
+C = max(Fg_mag2(:)) + alpha + 0.1;
+
+% Initialize loop state with the noisy/blurred image in Fourier Domain
+Fx_n           = Fy;          % hat{x}^n at iteration n=0
+num_iterations = 100;
+
+%% 4. The Unified Iteration Loop
+for n = 1:num_iterations
+    % Numerator: K*y + C*x_n - (|g|^2 + alpha)*x_n
+    numerator          = Fy .* Fg_conj + C .* Fx_n - (Fg_mag2 + alpha) .* Fx_n;
+    bracket_expression = numerator ./ C;
+
+    % Project gradient update through the non-smooth proximal mapping
+    Fx_n = Softthreshold(bracket_expression, gamma);
+
+    if mod(n, 20) == 0
+        fprintf('Completed iteration %d/%d...\n', n, num_iterations);
+    end
+end
+
+% Reconstruct final image from recovered Fourier coefficients
+f_recovered = real(ifft2(Fx_n));
+
+%% 5. Display Final Restoration Result
+figure(2)
+subplot(1,2,1); imagesc(y);           colormap gray; axis image;
+title('Degraded (Blurred + Noisy)');
+subplot(1,2,2); imagesc(f_recovered); colormap gray; axis image;
+title(sprintf('Restored Image (Loop Steps: %d)', num_iterations));
+\end{lstlisting}
+
+\end{document}
